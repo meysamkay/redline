@@ -40,6 +40,7 @@ input{display:block;accent-color:var(--lime);margin-top:10px}
 @media(max-width:1150px){#setup{left:50%;top:15%;padding:8px}select{font-size:17px}}
 @media(max-width:550px){#setup{top:11%}.stats{font-size:19px}header{left:2%;right:2%}.brand{font-size:17px}button{width:28px;height:28px}.stats{gap:5px}}
 @media(max-height:500px){#setup{top:3%;left:38%;padding:4px;gap:4px}select{font-size:14px}#setup label{font-size:8px}#prompt{bottom:14%}#touch button{height:38px}}
+#warning{position:absolute;top:31%;left:50%;transform:translateX(-50%);color:#ffcf4d;letter-spacing:2px;font-size:clamp(16px,2vw,30px);text-shadow:0 1px 6px black;white-space:nowrap}
 </style></head><body>
 <canvas id="view"></canvas>
 <main>
@@ -48,7 +49,7 @@ input{display:block;accent-color:var(--lime);margin-top:10px}
 <button id="camera" title="Switch camera (C)" aria-label="Switch camera"><svg width="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="sound" aria-label="Audio settings" title="Music and engine volume"></button><button id="pause" aria-label="Pause or resume">▶</button></div></header>
 <div id="setup"><label>CAR<select id="model" aria-label="Car"></select></label><label>TRACK<select id="track" aria-label="Track"></select></label></div>
 <div hidden id="mix"><label>MUSIC<input type="range" id="music" value="38"></label><label>ENGINE<input type="range" id="motor" value="22"></label><button style="width:100%;border-radius:4px;height:32px" id="mute">Mute all</button></div>
-<footer><div><canvas id="map" width="540" height="350"></canvas><small id="distance"></small></div><canvas id="meter" width="600" height="430"></canvas></footer>
+<div id="warning"></div><footer><div><canvas id="map" width="540" height="350"></canvas><small id="distance"></small></div><canvas id="meter" width="600" height="430"></canvas></footer>
 <div id="prompt"><div id="message"></div><button id="go">START RACE　❯❯</button><div id="hint">WASD / ↑↓←→　 DRIVE　　 SHIFT　 NITRO　　 SPACE　 DRIFT　　 C　 CAMERA</div></div>
 <div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button style="margin-left:auto" data-key="ShiftLeft">NOS</button><button data-key="ArrowDown">STOP</button><button data-key="ArrowUp">GAS</button></div>
-</main><script type="module" src="game.js"></script></body></html>
+</main><script type="module" src="game.js?v=2"></script></body></html>

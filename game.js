@@ -1,5 +1,5 @@
 import * as T from './assets/three.js'
-const {instance}=await WebAssembly.instantiate(await (await fetch('engine.wasm')).arrayBuffer())
+const {instance}=await WebAssembly.instantiate(await (await fetch('engine.wasm?v=2')).arrayBuffer())
 const {drive,lateral,rival}=instance.exports
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos,min,max,abs}=Math
 let seed=312
@@ -405,13 +405,66 @@ const smoke=Array.from({length:32},()=>{
  const o=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xc4bed0,depthWrite:false,transparent:true}))
  scene.add(o);o.visible=false;return o
 })
+// Two opposing lanes. Fixed speed within each lane keeps the spacing stable.
+const traffic=[],trafficLamps=basic(0xfff9de)
+function commuter(color,tall){
+ const group=new T.Group()
+ scene.add(group)
+ const paint=lit(color),glass=lit(0x172332)
+ function part(m,x,y,z,w,h,d){
+  const o=mesh(group,cube,m,x,y,z);o.scale.set(w,h,d);o.castShadow=true;return o
+ }
+ const roof=tall?1.69:1.39
+ part(paint,0,.53,0,1.84,.65,4.28)
+ part(glass,0,1.02,-.36,1.67,(roof-.78),tall?2.69:1.97)
+ part(paint,0,roof,-.45,1.63,.09,tall?2.7:1.88)
+ part(glass,0,(roof+.78)/2,.83,1.61,.12,Math.hypot(.74,roof-.78)).rotation.x=Math.atan((roof-.78)/.74)
+ part(black,0,.56,2.15,1.04,.35,.05)
+ part(black,0,.24,2.13,1.76,.12,.1)
+ part(metal,0,.4,2.19,.43,.12,.02)
+ for(let k of [-1,1]){
+  part(paint,k*.81,(roof+.78)/2,.83,.063,.13,1.06).rotation.x=Math.atan((roof-.78)/.74)
+  part(paint,k*.86,1.04,-.43,.05,.57,.1)
+  part(black,k*.975,.98,.57,.22,.12,.15)
+  part(trafficLamps,k*.68,.68,2.16,.39,.14,.06)
+  part(red,k*.68,.68,-2.15,.4,.12,.03)
+  for(let z of [-1.38,1.38])mesh(group,new T.CylinderGeometry(.34,.34,.22,12),rubber,k*.865,.34,z).rotation.z=pi/2
+  const halo=new T.Sprite(new T.SpriteMaterial({map:glow,color:0xffe7ae,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+  halo.position.set(k*.68,.68,2.24);halo.scale.set(1.8,.82,1);group.add(halo)
+ }
+ return group
+}
+for(let i=0;i<10;i++){
+ const lane=i%2
+ traffic.push({group:commuter([0x9ba9ba,0x244770,0x802124,0xf0ede3,0x3d4453][i%5],i%3===1),
+  x:lane?-1.98:-5.94,v:lane?24:19,start:[82,184,306,383,492,615,731,814,923,1008][i]})
+}
+let lastCrash=-10
+function moveTraffic(p,dt){
+ for(const t of traffic){
+  t.s-=t.v*dt*cos(angle(t.s))
+  if(t.s<p.s-170){t.s+=1060;t.hit=false}
+  if(t.s<=length+65&&!t.hit&&abs(t.s-p.s)<4.4&&abs(t.x-p.x)<2){
+   t.hit=true
+   const offset=p.x-t.x
+   p.v=instance.exports.impact(p.v,offset)
+   const dir=offset<0?-1:1
+   side=dir*max(3,abs(side)*.55)
+   p.x=max(-7.4,t.x+dir*2.02)
+   lastCrash=elapsed
+  }
+ }
+}
+
 let puff=0
 let mode='ready',keys={},elapsed,side,steer,nos,boost,brake,slide,place,best=+localStorage["best"+track]||Infinity
 function reset(){
  smoke.forEach(o=>o.visible=false)
+ lastCrash=-10
+ for(const t of traffic){t.s=t.start;t.hit=false}
  place=4
  elapsed=side=steer=boost=brake=slide=0;nos=1;puff=0
- racers.forEach((r,i)=>Object.assign(r,{s:[0,10,17,24][i],x:[-2,2,-6,6][i],v:0,finish:0}))
+ racers.forEach((r,i)=>Object.assign(r,{s:[0,7,16,24][i],x:[2,6,2.95,6][i],v:0,finish:0}))
 }
 reset()
 const clock=t=>[Math.floor(t/60),Math.floor(t%60),Math.floor(t*100)%100].map(x=>String(x).padStart(2,'0')).join(':').replace(/:(\d\d)$/,'.$1')
@@ -588,11 +641,12 @@ function step(dt){
    if(o){o.visible=true;o.material.opacity=.41;o.scale.setScalar(.7);o.position.set(road(p.s)+p.x+k*.95,.16,-p.s+1.7)}
   }
  }
+ moveTraffic(p,dt)
  if(abs(p.x)>7.4){p.x=Math.sign(p.x)*7.4;p.v=max(0,p.v-abs(side)*.42-dt*8);side*=-.32}
  racers.forEach((r,i)=>{
   if(i){
-   r.v=rival(r.s,r.v,4-2*i,dt,track)
-   r.x=[0,2,-6,6][i]+.38*sin(r.s/34+i)
+   r.v=rival(r.s,r.v,2*i-4,dt,track)
+   r.x=[0,6,2.95,6][i]+.22*sin(r.s/34+i)
    if(abs(p.s-r.s)<4.52&&abs(p.x-r.x)<2.09){
     let sign=p.s>r.s?1:-1
     if(abs(p.s-r.s)>3.85){
@@ -634,7 +688,16 @@ function hud(){
  m.beginPath();for(let s=p.s-80;s<p.s+300;s+=3)m.lineTo(x(s),y(s))
  m.lineCap='round';m.strokeStyle='#0c102899';m.lineWidth=43;m.stroke();m.strokeStyle='#ffffffcb';m.lineWidth=25;m.stroke()
  for(let r of racers.slice(1)){m.fillStyle='#f54e32';m.beginPath();m.arc(x(r.s)+r.x*1.6,y(r.s),9,0,7);m.fill()}
- m.save();m.translate(x(p.s),270);m.rotate(angle(p.s));m.beginPath();m.moveTo(0,-27);m.lineTo(21,21);m.lineTo(0,13);m.lineTo(-21,21);m.closePath();m.strokeStyle='#141622';m.lineWidth=6;m.stroke();m.fillStyle=lime;m.fill();m.restore()
+ let danger=false
+ for(const t of traffic){
+  const gap=t.s-p.s
+  if(gap<0||gap>300||t.s>length+65)continue
+  m.fillStyle='#ffad24';m.fillRect(x(t.s)+t.x*1.6-6,y(t.s)-6,12,12)
+  if(abs(p.x-t.x)<2&&gap<(p.v+t.v)*1.75)danger=true
+ }
+ const hit=elapsed-lastCrash<.75
+ $('warning').textContent=mode==='race'?(hit?'IMPACT':danger?'⚠  ONCOMING':''):''
+ m.save();m.translate(x(p.s)+p.x*1.6,270);m.rotate(angle(p.s));m.beginPath();m.moveTo(0,-27);m.lineTo(21,21);m.lineTo(0,13);m.lineTo(-21,21);m.closePath();m.strokeStyle='#141622';m.lineWidth=6;m.stroke();m.fillStyle=lime;m.fill();m.restore()
  cockpit(v,gear,rpm)
  if(ctx){
   const now=ctx.currentTime,load=down('KeyW','ArrowUp'),on=mode==='race'&&!muted
@@ -668,6 +731,13 @@ function frame(now){
  while(dt>0&&mode==='race'){let t=min(dt,1/100);step(t);dt-=t}
  if(mode!=='race'&&!dirty&&!globalThis.resized){requestAnimationFrame(frame);return}
  dirty=mode==='race';globalThis.resized=false
+ for(const t of traffic){
+  t.group.visible=t.s>player.s-(inside?165:8)&&t.s<min(length+65,player.s+360)
+  if(t.group.visible){
+   t.group.position.set(road(t.s)+t.x,0,-t.s)
+   t.group.rotation.y=-angle(t.s)
+  }
+ }
  for(let r of racers){
   r.group.position.set(road(r.s)+r.x,0,-r.s)
   r.group.rotation.y=-angle(r.s)-(r===player?side*(slide?.033:.009):0)

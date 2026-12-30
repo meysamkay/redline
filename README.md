@@ -56,3 +56,10 @@ The following CC0 photographic assets from Poly Haven are bundled locally.
 
 The texture files are resized or recompressed JPEGs. See the
 [Poly Haven license](https://polyhaven.com/license).
+
+## Traffic and overtaking
+
+Race on the right of the double yellow lines. The two left lanes carry oncoming
+traffic, shown in amber on the map. A warning appears when an approaching vehicle
+is in your path. A direct hit costs up to 70% of your speed. Glancing contact
+costs less. Save nitro for passing or recovering after a collision.

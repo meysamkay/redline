@@ -34,8 +34,8 @@ pub fn lateral(v: f64, side: f64, steer: f64, bend: f64, slide: f64, dt: f64) ->
 @export("rival")
 pub fn rival(s: f64, v: f64, skill: f64, dt: f64, route: i32) -> f64 {
     let turn = std.f64.abs(curve(s + 53.0, route))
-    let goal = 61.0 + skill - 2350.0 * turn
-    std.num.min(drive(v, 0.84 + skill * 0.018, 0.0, 0.0, 0.0, dt), std.num.max(goal, v - dt * 9.0))
+    let goal = 72.0 + skill - 1050.0 * turn
+    std.num.min(drive(v, 0.96 + skill * 0.021, 0.0, 0.0, 0.0, dt), std.num.max(goal, v - dt * 9.0))
 }
 
 test "brakes stop without reversing" {
@@ -53,4 +53,19 @@ test "cornering loads outside tires" {
 test "route curvature differs" {
     assert curve(90.0, 0) != curve(90.0, 1)
     assert curve(90.0, 2) != curve(90.0, 3)
+}
+
+@export("impact")
+pub fn impact(speed: f64, offset: f64) -> f64 {
+    let overlap = std.num.clamp(1.0 - std.f64.abs(offset) / 2.0, 0.0, 1.0)
+    speed * (1.0 - 0.70 * overlap)
+}
+
+test "head-on impacts cost more than glancing contact" {
+    assert impact(50.0, 0.0) < impact(50.0, 1.5)
+    assert impact(50.0, -2.1) == 50.0
+}
+
+test "lead rival accelerates faster" {
+    assert rival(20.0, 15.0, 2.0, 0.01, 0) > rival(20.0, 15.0, -2.0, 0.01, 0)
 }
